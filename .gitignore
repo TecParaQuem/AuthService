@@ -1,0 +1,66 @@
+# Diretórios e arquivos de build
+bin/
+obj/
+out/
+*.exe
+*.dll
+*.pdb
+*.log
+*.cache
+*.vs/
+*.vscode/
+
+# Configurações do usuário e IDEs
+*.user
+*.suo
+*.csproj.user
+*.dbmdl
+*.sln.cache
+*.swp
+*.swo
+
+# Configurações de ambiente
+.env
+appsettings.Development.json
+appsettings.Local.json
+
+# Arquivos gerados pelo Entity Framework
+Migrations/
+efbundle
+
+# Dependências do NuGet
+*.nupkg
+packages/
+project.lock.json
+.nuget/
+
+# Arquivos do Rider e JetBrains
+.idea/
+*.iml
+
+# Diretórios gerados pelo Docker
+**/docker-compose.override.yml
+**/docker-compose.debug.yml
+**/.dockerignore
+
+# Arquivos de log e debugging
+*.log
+logs/
+*.bak
+*.sql
+
+# Certificados e chaves sensíveis
+*.pfx
+*.p12
+
+# Banco de dados local (SQLite, PostgreSQL, SQL Server, etc.)
+*.mdf
+*.ldf
+*.sqlite
+*.db
+
+# Node.js (se houver frontend ou testes com Jest)
+node_modules/
+npm-debug.log
+yarn.lock
+package-lock.json
