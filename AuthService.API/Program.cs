@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using AuthService.Infrastructure.Identity;
 using AuthService.Infrastructure.Persistence;
+using AuthService.Application.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,12 +39,15 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
+
+
 // Configurar CORS para permitir acesso do frontend
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:3000") // Alterar conforme necessário
+        policy.WithOrigins("http://localhost:3000") 
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();
