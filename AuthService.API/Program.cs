@@ -7,6 +7,7 @@ using AuthService.Infrastructure.Identity;
 using AuthService.Infrastructure.Persistence;
 using AuthService.Application.Interfaces;
 using Serilog;
+using AuthService.Common.Logging;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,9 +29,14 @@ builder.Services.AddDbContext<AuthDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 // Configurar Identity
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
-    .AddEntityFrameworkStores<AuthDbContext>()
-    .AddDefaultTokenProviders();
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    options.Lockout.AllowedForNewUsers = true;
+})
+.AddEntityFrameworkStores<AuthDbContext>()
+.AddDefaultTokenProviders();
 
 // Configurar autenticação JWT
 var jwtKeyRaw = builder.Configuration["JWT:KEY"];
@@ -83,6 +89,9 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddScoped(typeof(ILogHelper<>), typeof(LogHelper<>));
+
 
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
