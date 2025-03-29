@@ -1,19 +1,19 @@
-﻿{
-    "profiles": {
-        "AuthService.API": {
-            "commandName": "Project",
-            "dotnetRunMessages": true,
-            "launchBrowser": true,
-            "applicationUrl": "http://localhost:5000",
-            "environmentVariables": {
-                "ASPNETCORE_ENVIRONMENT": "Development",
-                "JWT__KEY": "jA2s*F1v@xP9!rU7qL3dZ0wM",
-                "DB_HOST": "localhost",
-                "DB_PORT": "5432",
-                "DB_NAME": "ilace_auth",
-                "DB_USER": "ilace_user",
-                "DB_PASSWORD": "ilace_pass"
-            }
-        }
+{
+  "profiles": {
+    "AuthService.API": {
+      "commandName": "Project",
+      "launchBrowser": true,
+        "environmentVariables": {
+            "ASPNETCORE_ENVIRONMENT": "Development",
+            "JWT:KEY": "s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!",
+            "DB_HOST": "172.31.89.17",
+            "DB_PORT": "5432",
+            "DB_NAME": "ilace_auth",
+            "DB_USER": "ilace_user",
+            "DB_PASSWORD": "ilace_pass"
+        },
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5000"
     }
+  }
 }

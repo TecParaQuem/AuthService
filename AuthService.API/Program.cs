@@ -6,20 +6,39 @@ using System.Text;
 using AuthService.Infrastructure.Identity;
 using AuthService.Infrastructure.Persistence;
 using AuthService.Application.Interfaces;
+using Serilog;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configurar banco de dados (SQL Server)
-builder.Services.AddDbContext<AuthDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+// Carregar variáveis de ambiente
+builder.Configuration.AddEnvironmentVariables();
 
-// Configurar Identity com a entidade personalizada ApplicationUser
+// Montar connection string do PostgreSQL
+var dbHost = builder.Configuration["DB_HOST"];
+var dbPort = builder.Configuration["DB_PORT"];
+var dbName = builder.Configuration["DB_NAME"];
+var dbUser = builder.Configuration["DB_USER"];
+var dbPassword = builder.Configuration["DB_PASSWORD"];
+
+var connectionString = $"Host={dbHost};Port={dbPort};Database={dbName};Username={dbUser};Password={dbPassword}";
+
+// Configurar EF Core com PostgreSQL
+builder.Services.AddDbContext<AuthDbContext>(options =>
+    options.UseNpgsql(connectionString));
+
+// Configurar Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<AuthDbContext>()
     .AddDefaultTokenProviders();
 
 // Configurar autenticação JWT
-var jwtKey = Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"]);
+var jwtKeyRaw = builder.Configuration["JWT:KEY"];
+if (string.IsNullOrWhiteSpace(jwtKeyRaw))
+    throw new Exception("JWT:KEY não foi definida.");
+
+var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -39,15 +58,15 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+// Injeção de dependências
 builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
 
-
-// Configurar CORS para permitir acesso do frontend
+// CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:3000") 
+        policy.WithOrigins("http://localhost:3000")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();
@@ -61,26 +80,27 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Adicionar suporte para Controllers e Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+Log.Logger = new LoggerConfiguration()
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("Logs/log-.txt", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
 var app = builder.Build();
 
-// Configuração de Middleware
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-// Aplicar CORS
-app.UseCors("AllowFrontend"); // Alterar para "AllowAll" se quiser liberar para qualquer domínio
-
+app.UseCors("AllowFrontend"); 
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
 app.Run();

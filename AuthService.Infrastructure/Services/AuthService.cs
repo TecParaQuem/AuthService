@@ -28,18 +28,38 @@ namespace AuthService.Infrastructure.Services
             _config = config;
         }
 
-        public async Task<(bool Success, string Message)> RegisterUser(AuthRequestDto request)
+        public async Task<(bool Success, string Message)> RegisterUser(RegisterUserRequestDto request)
         {
-            var user = new ApplicationUser { Email = request.Email, UserName = request.Email };
-            var result = await _userManager.CreateAsync(user, request.Password);
+            try
+            {
+                var existingUser = await _userManager.FindByEmailAsync(request.Email);
+                if (existingUser != null)
+                    return (false, "Usuário já existe.");
 
-            if (!result.Succeeded)
-                throw new Exception("Erro ao registrar usuário.");
+                var user = new ApplicationUser
+                {                    
+                    Email = request.Email,
+                    UserName = request.UserName,
+                };
 
-            return (true, "Usuário registrado com sucesso.");
+                var result = await _userManager.CreateAsync(user, request.Password);
+
+                if (!result.Succeeded)
+                {
+                    var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+                    return (false, $"Falha ao registrar usuário: {errors}");
+                }
+
+                return (true, "Usuário registrado com sucesso.");
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Erro interno ao registrar usuário: {ex.Message}");
+            }
         }
 
-        public async Task<(bool Success, RefresshTokenResponseDto Token, string Message)> LoginUser(AuthRequestDto request)
+
+        public async Task<(bool Success, RefresshTokenResponseDto Token, string Message)> LoginUser(LoginRequestDto request)
         {
             var user = await _userManager.FindByEmailAsync(request.Email);
             if (user == null)

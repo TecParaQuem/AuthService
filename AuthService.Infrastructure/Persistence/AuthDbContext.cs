@@ -10,9 +10,17 @@ namespace AuthService.Infrastructure.Persistence
         {
         }
 
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<ApplicationUser>(b =>
+            {
+                b.Property(u => u.RefreshToken).HasMaxLength(500).IsRequired(false);
+                b.Property(u => u.RefreshTokenExpiryTime).IsRequired(false);
+            });
         }
+
     }
 }

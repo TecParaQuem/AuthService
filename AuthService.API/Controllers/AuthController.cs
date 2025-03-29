@@ -17,7 +17,7 @@ namespace AuthService.API.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] AuthRequestDto request)
+        public async Task<IActionResult> Register([FromBody] RegisterUserRequestDto request)
         {
             var result = await _authService.RegisterUser(request);
             if (!result.Success)
@@ -27,7 +27,7 @@ namespace AuthService.API.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] AuthRequestDto request)
+        public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
         {
             var result = await _authService.LoginUser(request);
             if (!result.Success)
@@ -51,4 +51,4 @@ namespace AuthService.API.Controllers
         }
 
     }
-}
+}   
