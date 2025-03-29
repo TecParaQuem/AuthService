@@ -10,7 +10,8 @@
             "DB_PORT": "5432",
             "DB_NAME": "ilace_auth",
             "DB_USER": "ilace_user",
-            "DB_PASSWORD": "ilace_pass"
+            "DB_PASSWORD": "ilace_pass",
+            "REDIS_CONNECTIONSTRING":  "172.31.89.17:6379"
         },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:5000"

@@ -19,17 +19,20 @@ namespace AuthService.Infrastructure.Services
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IConfiguration _config;
         private readonly ILogHelper<AuthService> _log;
+        private readonly ILoginAttemptService _attemptService;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             IConfiguration config,
-            ILogHelper<AuthService> log)
+            ILogHelper<AuthService> log,
+            ILoginAttemptService attemptService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _config = config;
             _log = log;
+            _attemptService = attemptService;
         }
 
         public async Task<(bool Success, string Message)> RegisterUser(RegisterUserRequestDto request)
@@ -73,10 +76,17 @@ namespace AuthService.Infrastructure.Services
         {
             try
             {
+                if (await _attemptService.IsBlockedAsync(request.Email))
+                {
+                    _log.Warn("Usuário bloqueado temporariamente via Redis: {Email}", request.Email);
+                    return (false, null, "Muitas tentativas. Tente novamente mais tarde.");
+                }
+
                 var user = await _userManager.FindByEmailAsync(request.Email);
                 if (user == null)
                 {
                     _log.Warn("Tentativa de login com email inválido: {Email}", request.Email);
+                    await _attemptService.IncrementAsync(request.Email);
                     return (false, null, "Email incorreto!");
                 }
 
@@ -91,17 +101,15 @@ namespace AuthService.Infrastructure.Services
                 if (!result.Succeeded)
                 {
                     // Incrementa contador de falhas
+                    await _attemptService.IncrementAsync(request.Email);
                     await _userManager.AccessFailedAsync(user);
+
                     _log.Warn("Senha incorreta para usuário: {Email} (Tentativas: {Count})", request.Email, user.AccessFailedCount + 1);
 
-                    // Verifica se atingiu o limite
-                    if (await _userManager.IsLockedOutAsync(user))
-                    {
-                        _log.Warn("Usuário atingiu limite de tentativas e foi bloqueado: {Email}", request.Email);
-                    }
                     return (false, null, "Senha incorreta!");
                 }
 
+                await _attemptService.ResetAsync(request.Email);
                 await _userManager.ResetAccessFailedCountAsync(user);
                 _log.Info("Login bem-sucedido: {Email}", request.Email);
 

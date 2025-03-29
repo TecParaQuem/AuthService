@@ -8,6 +8,7 @@ using AuthService.Infrastructure.Persistence;
 using AuthService.Application.Interfaces;
 using Serilog;
 using AuthService.Common.Logging;
+using AuthService.Infrastructure.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -66,6 +67,13 @@ builder.Services.AddAuthentication(options =>
 
 // Injeção de dependências
 builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
+builder.Services.AddScoped<ILoginAttemptService, LoginAttemptService>();
+builder.Services.AddScoped(typeof(ILogHelper<>), typeof(LogHelper<>));
+
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration["Redis:ConnectionString"];
+});
 
 // CORS
 builder.Services.AddCors(options =>
@@ -89,9 +97,6 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
-builder.Services.AddScoped(typeof(ILogHelper<>), typeof(LogHelper<>));
-
 
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
