@@ -9,7 +9,7 @@ services:
       - "5000:5000"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - JWT_KEY=s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!
+      - JWT__KEY=s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_NAME=ilace_auth

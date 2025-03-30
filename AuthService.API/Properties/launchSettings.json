@@ -5,7 +5,7 @@
       "launchBrowser": true,
         "environmentVariables": {
             "ASPNETCORE_ENVIRONMENT": "Development",
-            "JWT:KEY": "s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!",
+            "JWT__KEY": "s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!",
             "DB_HOST": "172.31.89.17",
             "DB_PORT": "5432",
             "DB_NAME": "ilace_auth",

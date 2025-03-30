@@ -41,9 +41,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 // Configurar autenticação JWT
-var jwtKeyRaw = builder.Configuration["JWT:KEY"];
+var jwtKeyRaw = builder.Configuration["JWT__KEY"];
 if (string.IsNullOrWhiteSpace(jwtKeyRaw))
-    throw new Exception("JWT:KEY não foi definida.");
+    throw new Exception("JWT__KEY não foi definida.");
 
 var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
 
