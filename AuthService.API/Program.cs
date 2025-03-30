@@ -120,5 +120,6 @@ app.UseHttpsRedirection();
 app.UseCors("AllowFrontend"); 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRequestLogging();
 app.MapControllers();
 app.Run();
