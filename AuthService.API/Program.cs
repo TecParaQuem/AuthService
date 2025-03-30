@@ -9,6 +9,7 @@ using AuthService.Application.Interfaces;
 using Serilog;
 using AuthService.Common.Logging;
 using AuthService.Infrastructure.Services;
+using AuthService.API.Extensions;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -68,7 +69,7 @@ builder.Services.AddAuthentication(options =>
 // Injeção de dependências
 builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
 builder.Services.AddScoped<ILoginAttemptService, LoginAttemptService>();
-builder.Services.AddScoped(typeof(ILogHelper<>), typeof(LogHelper<>));
+builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {
@@ -112,8 +113,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors("AllowFrontend"); 
+app.UseCustomExceptionHandler();
 app.UseHttpsRedirection();
+app.UseCors("AllowFrontend"); 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
