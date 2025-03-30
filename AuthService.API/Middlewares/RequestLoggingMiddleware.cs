@@ -7,6 +7,7 @@ namespace AuthService.API.Middlewares
     {
         private readonly RequestDelegate _next;
         private readonly ILogHelper<RequestLoggingMiddleware> _logger;
+        private static readonly string[] _ignoredPaths = new[] { "/swagger", "/health" };
 
         public RequestLoggingMiddleware(RequestDelegate next, ILogHelper<RequestLoggingMiddleware> logger)
         {
@@ -16,6 +17,13 @@ namespace AuthService.API.Middlewares
 
         public async Task InvokeAsync(HttpContext context)
         {
+            var path = context.Request.Path.ToString();
+            if (_ignoredPaths.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+            {
+                await _next(context);
+                return;
+            }
+
             var stopwatch = Stopwatch.StartNew();
             var request = context.Request;
 
@@ -26,7 +34,7 @@ namespace AuthService.API.Middlewares
             stopwatch.Stop();
 
             var statusCode = context.Response.StatusCode;
-            _logger.Info("Requisição finalizada: {Method} {Path}  {StatusCode} em {Duration}ms",
+            _logger.Info("Requisição finalizada: {Method} {Path} {StatusCode} em {Duration}ms",
                 request.Method, request.Path, statusCode, stopwatch.ElapsedMilliseconds);
         }
     }

@@ -100,6 +100,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHttpContextAccessor();
 
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
@@ -120,6 +121,7 @@ app.UseHttpsRedirection();
 app.UseCors("AllowFrontend"); 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRequestId();
 app.UseRequestLogging();
 app.MapControllers();
 app.Run();
