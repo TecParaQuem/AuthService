@@ -6,9 +6,10 @@ using System.Threading.Tasks;
 
 namespace AuthService.Application.DTOs
 {
-    public class RefresshTokenResponseDto
+    public class UserTokenPayloadDto
     {
-        public string AccessToken { get; set; }
-        public string RefreshToken { get; set; }
+        public string Id { get; set; }
+        public string Email { get; set; }
     }
+
 }

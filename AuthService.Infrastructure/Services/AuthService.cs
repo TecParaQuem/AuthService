@@ -6,6 +6,7 @@ using AuthService.Application.DTOs;
 using AuthService.Application.Interfaces;
 using AuthService.Common.Exceptions;
 using AuthService.Common.Logging;
+using AuthService.Common.Security;
 using AuthService.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -21,19 +22,22 @@ namespace AuthService.Infrastructure.Services
         private readonly IConfiguration _config;
         private readonly ILogHelper<AuthService> _log;
         private readonly ILoginAttemptService _attemptService;
+        private readonly ITokenService _tokenService;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             IConfiguration config,
             ILogHelper<AuthService> log,
-            ILoginAttemptService attemptService)
+            ILoginAttemptService attemptService,
+            ITokenService tokenService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _config = config;
             _log = log;
             _attemptService = attemptService;
+            _tokenService = tokenService;
         }
 
         public async Task<(bool Success, string Message)> RegisterUser(RegisterUserRequestDto request)
@@ -65,7 +69,7 @@ namespace AuthService.Infrastructure.Services
         }
 
 
-        public async Task<(bool Success, RefresshTokenResponseDto Token, string Message)> LoginUser(LoginRequestDto request)
+        public async Task<(bool Success, RefreshTokenResponseDto Token, string Message)> LoginUser(LoginRequestDto request)
         {
             if (await _attemptService.IsBlockedAsync(request.Email))
                 throw new TooManyAttemptsException();
@@ -77,7 +81,6 @@ namespace AuthService.Infrastructure.Services
                 throw new InvalidCredentialsException();
             }
 
-            // Verifica se usuário está bloqueado
             if (await _userManager.IsLockedOutAsync(user))
                 throw new UserLockedException();
 
@@ -94,14 +97,19 @@ namespace AuthService.Infrastructure.Services
             await _userManager.ResetAccessFailedCountAsync(user);
             _log.Info("Login bem-sucedido: {Email}", request.Email);
 
-            var token = GenerateJwtToken(user);
-            var refreshToken = GenerateRefreshToken();
+            var token = _tokenService.GenerateAccessToken(new UserTokenPayloadDto
+            {
+                Id = user.Id,
+                Email = user.Email
+            });
 
-            user.RefreshToken = refreshToken;
+            var refreshToken = _tokenService.GenerateRefreshToken();
+
+            user.RefreshToken = HashHelper.Sha256(refreshToken);
             user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
             await _userManager.UpdateAsync(user);
 
-            var tokenResponte = new RefresshTokenResponseDto
+            var tokenResponte = new RefreshTokenResponseDto
             {
                 AccessToken = token,
                 RefreshToken = refreshToken
@@ -110,64 +118,9 @@ namespace AuthService.Infrastructure.Services
             return (true, tokenResponte, "Usuário autenticado com sucesso");          
         }
 
-        private string GenerateJwtToken(ApplicationUser user)
+        public async Task<RefreshTokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
         {
-            var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
-            };
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]));
-            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-            var tokenDescriptor = new JwtSecurityToken(
-                claims: claims,
-                expires: DateTime.UtcNow.AddHours(2),
-                signingCredentials: credentials);
-
-            _log.Info("Token JWT gerado para usuário: {Email}", user.Email);
-
-            return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);               
+            return await _tokenService.RefreshTokenAsync(request, request.RefreshToken);
         }
-
-        public async Task<RefresshTokenResponseDto> RefreshTokenAsync(RefreshTokenRequestDto request)
-        {
-            var user = await _userManager.Users.FirstOrDefaultAsync(u =>
-                u.RefreshToken == request.RefreshToken && u.RefreshTokenExpiryTime > DateTime.UtcNow);
-
-            if (user == null || user.RefreshTokenExpiryTime <= DateTime.UtcNow)
-            {
-                _log.Warn("Tentativa de uso de refresh token inválido ou expirado.");
-                throw new SecurityTokenException("Token inválido ou expirado");
-            }
-
-            var newAccessToken = GenerateJwtToken(user);
-            var newRefreshToken = GenerateRefreshToken();
-
-            user.RefreshToken = newRefreshToken;
-            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
-            await _userManager.UpdateAsync(user);
-
-            _log.Info("Refresh token renovado com sucesso para: {Email}", user.Email);
-
-            return new RefresshTokenResponseDto
-            {
-                AccessToken = newAccessToken,
-                RefreshToken = newRefreshToken
-            };
-        }
-
-        private string GenerateRefreshToken()
-        {
-            var randomNumber = new byte[32];
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(randomNumber);
-            return Convert.ToBase64String(randomNumber);
-        }
-
-
     }
-
 }

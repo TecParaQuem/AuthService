@@ -11,7 +11,8 @@
             "DB_NAME": "ilace_auth",
             "DB_USER": "ilace_user",
             "DB_PASSWORD": "ilace_pass",
-            "REDIS_CONNECTIONSTRING":  "172.31.89.17:6379"
+            "REDIS_CONNECTIONSTRING": "172.31.89.17:6379",
+            "CRYPTO_KEY": "K7d9qP4sA1zR2vL6bXyF0eMnT3jW8cVu"
         },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:5000"

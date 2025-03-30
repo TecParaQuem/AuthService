@@ -70,6 +70,8 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
 builder.Services.AddScoped<ILoginAttemptService, LoginAttemptService>();
 builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
+builder.Services.AddScoped<ITokenService, TokenService>();
+
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {
