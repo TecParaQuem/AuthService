@@ -1,6 +1,26 @@
 version: '3.9'
 
 services:
+  authservice:
+    build:
+      context: .
+      dockerfile: AuthService.API/Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - JWT_KEY=s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=ilace_auth
+      - DB_USER=ilace_user
+      - DB_PASSWORD=ilace_pass
+      - REDIS_CONNECTIONSTRING=redis:6379
+      - CRYPTO_KEY=K7d9qP4sA1zR2vL6bXyF0eMnT3jW8cVu
+    depends_on:
+      - postgres
+      - redis
+
   postgres:
     image: postgres:15
     container_name: ilace_postgres
