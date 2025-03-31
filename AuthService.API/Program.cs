@@ -13,7 +13,7 @@ using AuthService.API.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configurações de arquivos + variáveis de ambiente
+// Configurações da aplicação e variáveis de ambiente
 builder.Configuration
     .SetBasePath(Directory.GetCurrentDirectory())
     .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
@@ -53,6 +53,11 @@ builder.Services.AddScoped<ILoginAttemptService, LoginAttemptService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
 
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddHttpContextAccessor();
+
 // CORS
 builder.Services.AddCors(options =>
 {
@@ -72,11 +77,6 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-builder.Services.AddHttpContextAccessor();
-
 // Serilog
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
@@ -86,14 +86,15 @@ Log.Logger = new LoggerConfiguration()
 
 var app = builder.Build();
 
-// JWT Setup
+// JWT KEY
 var jwtKeyRaw = app.Configuration["JWT__KEY"];
 if (string.IsNullOrWhiteSpace(jwtKeyRaw))
     throw new Exception("JWT__KEY não foi definida.");
 
 var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
+Console.WriteLine($"JWT__KEY lida com sucesso. Tamanho: {jwtKey.Length} bytes");
 
-builder.Services
+app.Services.GetRequiredService<IServiceCollection>()
     .AddAuthentication(options =>
     {
         options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -113,7 +114,6 @@ builder.Services
         };
     });
 
-// Middlewares
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -127,6 +127,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRequestId();
 app.UseRequestLogging();
-
 app.MapControllers();
 app.Run();
