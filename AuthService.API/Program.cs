@@ -15,7 +15,11 @@ using AuthService.API.Extensions;
 var builder = WebApplication.CreateBuilder(args);
 
 // Carregar variáveis de ambiente
-builder.Configuration.AddEnvironmentVariables();
+builder.Configuration
+    .SetBasePath(Directory.GetCurrentDirectory())
+    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
+    .AddEnvironmentVariables();
 
 // Montar connection string do PostgreSQL
 var dbHost = builder.Configuration["DB_HOST"];
