@@ -11,30 +11,27 @@ using AuthService.Common.Logging;
 using AuthService.Infrastructure.Services;
 using AuthService.API.Extensions;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
-// Carregar variáveis de ambiente
+// Configurações de arquivos + variáveis de ambiente
 builder.Configuration
     .SetBasePath(Directory.GetCurrentDirectory())
     .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
     .AddEnvironmentVariables();
 
-// Montar connection string do PostgreSQL
+// PostgreSQL
 var dbHost = builder.Configuration["DB_HOST"];
 var dbPort = builder.Configuration["DB_PORT"];
 var dbName = builder.Configuration["DB_NAME"];
 var dbUser = builder.Configuration["DB_USER"];
 var dbPassword = builder.Configuration["DB_PASSWORD"];
-
 var connectionString = $"Host={dbHost};Port={dbPort};Database={dbName};Username={dbUser};Password={dbPassword}";
 
-// Configurar EF Core com PostgreSQL
 builder.Services.AddDbContext<AuthDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// Configurar Identity
+// Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.Lockout.MaxFailedAccessAttempts = 5;
@@ -44,43 +41,17 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<AuthDbContext>()
 .AddDefaultTokenProviders();
 
-// Configurar autenticação JWT
-var jwtKeyRaw = builder.Configuration["JWT__KEY"];
-if (string.IsNullOrWhiteSpace(jwtKeyRaw))
-    throw new Exception("JWT__KEY não foi definida.");
-
-var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
-
-builder.Services.AddAuthentication(options =>
+// Redis
+builder.Services.AddStackExchangeRedisCache(options =>
 {
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
-        ValidateIssuer = false,
-        ValidateAudience = false,
-        ValidateLifetime = true
-    };
+    options.Configuration = builder.Configuration["REDIS__CONNECTIONSTRING"];
 });
 
 // Injeção de dependências
 builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
 builder.Services.AddScoped<ILoginAttemptService, LoginAttemptService>();
-builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
 builder.Services.AddScoped<ITokenService, TokenService>();
-
-
-builder.Services.AddStackExchangeRedisCache(options =>
-{
-    options.Configuration = builder.Configuration["Redis:ConnectionString"];
-});
+builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
 
 // CORS
 builder.Services.AddCors(options =>
@@ -106,6 +77,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpContextAccessor();
 
+// Serilog
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()
     .WriteTo.Console()
@@ -114,6 +86,34 @@ Log.Logger = new LoggerConfiguration()
 
 var app = builder.Build();
 
+// JWT Setup
+var jwtKeyRaw = app.Configuration["JWT__KEY"];
+if (string.IsNullOrWhiteSpace(jwtKeyRaw))
+    throw new Exception("JWT__KEY não foi definida.");
+
+var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
+
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true
+        };
+    });
+
+// Middlewares
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -122,10 +122,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseCustomExceptionHandler();
 app.UseHttpsRedirection();
-app.UseCors("AllowFrontend"); 
+app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRequestId();
 app.UseRequestLogging();
+
 app.MapControllers();
 app.Run();
