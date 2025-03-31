@@ -84,35 +84,35 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.File("Logs/log-.txt", rollingInterval: RollingInterval.Day)
     .CreateLogger();
 
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    var jwtKeyRaw = builder.Configuration["JWT__KEY"];
+    if (string.IsNullOrWhiteSpace(jwtKeyRaw))
+        throw new Exception("JWT__KEY não foi definida.");
+
+    var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
+
+    options.RequireHttpsMetadata = false;
+    options.SaveToken = true;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ValidateLifetime = true
+    };
+});
+
+builder.WebHost.UseUrls("http://0.0.0.0:5000");
+
 var app = builder.Build();
-
-// JWT KEY
-var jwtKeyRaw = app.Configuration["JWT__KEY"];
-if (string.IsNullOrWhiteSpace(jwtKeyRaw))
-    throw new Exception("JWT__KEY não foi definida.");
-
-var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
-Console.WriteLine($"JWT__KEY lida com sucesso. Tamanho: {jwtKey.Length} bytes");
-
-app.Services.GetRequiredService<IServiceCollection>()
-    .AddAuthentication(options =>
-    {
-        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-    })
-    .AddJwtBearer(options =>
-    {
-        options.RequireHttpsMetadata = false;
-        options.SaveToken = true;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(jwtKey),
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            ValidateLifetime = true
-        };
-    });
 
 if (app.Environment.IsDevelopment())
 {
@@ -128,4 +128,32 @@ app.UseAuthorization();
 app.UseRequestId();
 app.UseRequestLogging();
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+
+    var retryCount = 0;
+    var maxRetries = 5;
+
+    while (retryCount < maxRetries)
+    {
+        try
+        {
+            db.Database.Migrate();
+            break; 
+        }
+        catch (Exception ex)
+        {
+            retryCount++;
+            Console.WriteLine($"Tentativa {retryCount} de aplicar migrations falhou. Erro: {ex.Message}");
+
+            if (retryCount == maxRetries)
+                throw;
+
+            Thread.Sleep(3000);
+        }
+    }
+}
+
 app.Run();
