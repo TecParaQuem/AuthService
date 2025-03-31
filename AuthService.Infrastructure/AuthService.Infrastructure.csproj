@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <Folder Include="Configurations\" />
+    <Folder Include="Migrations\" />
     <Folder Include="Repositories\" />
   </ItemGroup>
 

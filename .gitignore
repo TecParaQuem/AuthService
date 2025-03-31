@@ -25,7 +25,6 @@ appsettings.Development.json
 appsettings.Local.json
 
 # Arquivos gerados pelo Entity Framework
-Migrations/
 efbundle
 
 # Dependências do NuGet
