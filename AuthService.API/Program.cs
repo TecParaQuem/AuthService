@@ -92,9 +92,12 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    var jwtKeyRaw = builder.Configuration["JWT__KEY"];
+    var jwtKeyRaw = builder.Configuration["Jwt:Key"];
+
+    Console.WriteLine($"JWT Key: {(string.IsNullOrWhiteSpace(jwtKeyRaw) ? "NULA ou não definida" : "OK (" + jwtKeyRaw.Length + " caracteres)")}");
+
     if (string.IsNullOrWhiteSpace(jwtKeyRaw))
-        throw new Exception("JWT__KEY não foi definida.");
+        throw new Exception("Jwt:Key não foi definida. Verifique se a variável JWT__KEY está configurada no ambiente.");
 
     var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
 
