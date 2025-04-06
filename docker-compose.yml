@@ -14,7 +14,7 @@ services:
       DB_NAME: ilace_auth
       DB_USER: ilace_user
       DB_PASSWORD: ilace_pass
-      REDIS__CONNECTIONSTRING: redis:6379
+      REDIS_CONNECTION_STRING: redis:6379
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://localhost:5000
       CRYPTO_KEY: K7d9qP4sA1zR2vL6bXyF0eMnT3jW8cVU

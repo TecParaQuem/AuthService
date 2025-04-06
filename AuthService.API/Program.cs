@@ -42,9 +42,15 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 // Redis
+var redisConn = builder.Configuration["REDIS_CONNECTION_STRING"];
+Console.WriteLine($"Redis connection string: {redisConn}");
+
+if (string.IsNullOrWhiteSpace(redisConn))
+    throw new Exception("REDIS_CONNECTION_STRING não foi definida.");
+
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    options.Configuration = builder.Configuration["REDIS__CONNECTIONSTRING"];
+    options.Configuration = redisConn;
 });
 
 // Injeção de dependências
