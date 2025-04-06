@@ -6,10 +6,12 @@ using AuthService.Application.DTOs;
 using AuthService.Application.Interfaces;
 using AuthService.Common.Logging;
 using AuthService.Common.Security;
+using AuthService.Common.Settings;
 using AuthService.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 
@@ -18,21 +20,23 @@ namespace AuthService.Infrastructure.Services;
 public class TokenService : ITokenService
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IConfiguration _config;
+    private readonly JwtSettings _jwt;
     private readonly ILogHelper<TokenService> _log;
 
     public TokenService(
         UserManager<ApplicationUser> userManager,
-        IConfiguration config,
+        IOptions<JwtSettings> jwtOptions,
         ILogHelper<TokenService> log)
     {
         _userManager = userManager;
-        _config = config;
+        _jwt = jwtOptions.Value;
         _log = log;
     }
 
     public string GenerateAccessToken(UserTokenPayloadDto user)
     {
+        var rawKey = _jwt.Key ?? throw new Exception("JWT__KEY não configurada");
+
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),
@@ -40,12 +44,7 @@ public class TokenService : ITokenService
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        var rawKey = _config["JWT__KEY"];
-        if (string.IsNullOrWhiteSpace(rawKey))
-            throw new Exception("JWT__KEY não configurada");
-
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(rawKey));
-
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var tokenDescriptor = new JwtSecurityToken(

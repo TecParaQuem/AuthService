@@ -10,6 +10,7 @@ using Serilog;
 using AuthService.Common.Logging;
 using AuthService.Infrastructure.Services;
 using AuthService.API.Extensions;
+using AuthService.Common.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +61,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
 
 builder.Services.AddControllers();
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpContextAccessor();
@@ -98,14 +100,14 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    var jwtKeyRaw = builder.Configuration["Jwt:Key"];
+    var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
-    Console.WriteLine($"JWT Key: {(string.IsNullOrWhiteSpace(jwtKeyRaw) ? "NULA ou não definida" : "OK (" + jwtKeyRaw.Length + " caracteres)")}");
-
-    if (string.IsNullOrWhiteSpace(jwtKeyRaw))
+    if (string.IsNullOrWhiteSpace(jwtSettings?.Key))
         throw new Exception("Jwt:Key não foi definida. Verifique se a variável JWT__KEY está configurada no ambiente.");
 
-    var jwtKey = Encoding.ASCII.GetBytes(jwtKeyRaw);
+    var jwtKey = Encoding.ASCII.GetBytes(jwtSettings.Key);
+    Console.WriteLine($"JWT Key: OK ({jwtKey.Length} caracteres)");
+
 
     options.RequireHttpsMetadata = false;
     options.SaveToken = true;
