@@ -16,9 +16,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Configurações da aplicação e variáveis de ambiente
 builder.Configuration
     .SetBasePath(Directory.GetCurrentDirectory())
+    .AddEnvironmentVariables()
     .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true)
-    .AddEnvironmentVariables();
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true);
 
 // PostgreSQL
 var dbHost = builder.Configuration["DB_HOST"];
