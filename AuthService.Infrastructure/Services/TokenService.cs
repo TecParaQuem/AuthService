@@ -40,7 +40,12 @@ public class TokenService : ITokenService
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt__Key"]));
+        var rawKey = _config["JWT__KEY"];
+        if (string.IsNullOrWhiteSpace(rawKey))
+            throw new Exception("JWT__KEY não configurada");
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(rawKey));
+
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var tokenDescriptor = new JwtSecurityToken(
