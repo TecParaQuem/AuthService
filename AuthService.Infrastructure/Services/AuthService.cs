@@ -1,19 +1,15 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
+﻿using System.Net;
 using System.Web;
 using AuthService.Application.DTOs;
 using AuthService.Application.Interfaces;
 using AuthService.Common.Exceptions;
 using AuthService.Common.Logging;
 using AuthService.Common.Security;
+using AuthService.Domain.Entities;
 using AuthService.Infrastructure.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 
 namespace AuthService.Infrastructure.Services
 {
@@ -26,6 +22,9 @@ namespace AuthService.Infrastructure.Services
         private readonly ILoginAttemptService _attemptService;
         private readonly ITokenService _tokenService;
         private readonly IEmailService _emailService;
+        private readonly ILoginAuditService _loginAuditService;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
@@ -34,7 +33,9 @@ namespace AuthService.Infrastructure.Services
             ILogHelper<AuthService> log,
             ILoginAttemptService attemptService,
             ITokenService tokenService,
-            IEmailService emailService)
+            IEmailService emailService,
+            ILoginAuditService loginAuditService,
+            IHttpContextAccessor httpContextAccessor)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -43,6 +44,8 @@ namespace AuthService.Infrastructure.Services
             _attemptService = attemptService;
             _tokenService = tokenService;
             _emailService = emailService;
+            _loginAuditService = loginAuditService;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         public async Task<(bool Success, string Message)> RegisterUser(RegisterUserRequestDto request)
@@ -76,18 +79,43 @@ namespace AuthService.Infrastructure.Services
 
         public async Task<(bool Success, RefreshTokenResponseDto Token, string Message)> LoginUser(LoginRequestDto request)
         {
-            if (await _attemptService.IsBlockedAsync(request.Email))
+            var (ip, requestId) = GetRequestInfo();
+
+            if (await _attemptService.IsBlockedAsync(request.Email)){
+               
+                await _loginAuditService.LogFailedAttemptAsync(
+                    request.Email,
+                    "Usuário temporariamente bloqueado via Redis",                 
+                    ip,
+                    requestId
+               );
+
                 throw new TooManyAttemptsException();
+            }
 
             var user = await _userManager.FindByEmailAsync(request.Email);
             if (user == null)
             {
+                await _loginAuditService.LogFailedAttemptAsync(
+                   request.Email,
+                   "Usuário não encontrado",
+                   ip,
+                   requestId
+                );
                 await _attemptService.IncrementAsync(request.Email);
                 throw new InvalidCredentialsException();
             }
 
             if (await _userManager.IsLockedOutAsync(user))
+            {
+                await _loginAuditService.LogFailedAttemptAsync(
+                   request.Email,
+                   "Usuário bloqueado via Identity",
+                   ip,
+                   requestId
+              );
                 throw new UserLockedException();
+            }
 
             var result = await _signInManager.PasswordSignInAsync(user, request.Password, false, false);
             if (!result.Succeeded)
@@ -95,6 +123,13 @@ namespace AuthService.Infrastructure.Services
                 // Incrementa contador de falhas
                 await _attemptService.IncrementAsync(request.Email);
                 await _userManager.AccessFailedAsync(user);
+
+                await _loginAuditService.LogFailedAttemptAsync(
+                   request.Email,
+                   "Senha incorreta",
+                   ip,
+                   requestId
+                );
                 throw new InvalidCredentialsException();
             }
 
@@ -164,6 +199,16 @@ namespace AuthService.Infrastructure.Services
 
             _log.Info("Senha redefinida com sucesso para: {Email}", request.Email);
             return (true, "Senha redefinida com sucesso.");
+        }
+
+        private (string Ip, string RequestId) GetRequestInfo()
+        {
+            var context = _httpContextAccessor.HttpContext;
+
+            var ip = context?.Connection?.RemoteIpAddress?.ToString() ?? "unknown";
+            var requestId = context?.Request?.Headers["X-Request-ID"].ToString() ?? Guid.NewGuid().ToString();
+
+            return (ip, requestId);
         }
 
     }

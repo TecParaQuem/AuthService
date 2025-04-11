@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using AuthService.Infrastructure.Identity;
+using AuthService.Domain.Entities;
 
 namespace AuthService.Infrastructure.Persistence
 {
@@ -9,6 +10,8 @@ namespace AuthService.Infrastructure.Persistence
         public AuthDbContext(DbContextOptions<AuthDbContext> options) : base(options)
         {
         }
+
+        public DbSet<LoginAudit> LoginAudits { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder builder)

@@ -11,6 +11,7 @@ using AuthService.Common.Logging;
 using AuthService.Infrastructure.Services;
 using AuthService.API.Extensions;
 using AuthService.Common.Settings;
+using AuthService.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +61,10 @@ builder.Services.AddScoped<ILoginAttemptService, LoginAttemptService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddSingleton(typeof(ILogHelper<>), typeof(LogHelper<>));
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<ILoginAuditService, LoginAuditService>();
+builder.Services.AddScoped<ILoginAuditService, LoginAuditService>();
+builder.Services.AddScoped<ILoginAuditRepository, LoginAuditRepository>();
+builder.Services.AddScoped<ILoginAuditService, LoginAuditService>();
 
 builder.Services.AddControllers();
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
