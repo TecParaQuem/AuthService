@@ -1,7 +1,9 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Web;
 using AuthService.Application.DTOs;
 using AuthService.Application.Interfaces;
 using AuthService.Common.Exceptions;
@@ -23,6 +25,7 @@ namespace AuthService.Infrastructure.Services
         private readonly ILogHelper<AuthService> _log;
         private readonly ILoginAttemptService _attemptService;
         private readonly ITokenService _tokenService;
+        private readonly IEmailService _emailService;
 
         public AuthService(
             UserManager<ApplicationUser> userManager,
@@ -30,7 +33,8 @@ namespace AuthService.Infrastructure.Services
             IConfiguration config,
             ILogHelper<AuthService> log,
             ILoginAttemptService attemptService,
-            ITokenService tokenService)
+            ITokenService tokenService,
+            IEmailService emailService)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -38,6 +42,7 @@ namespace AuthService.Infrastructure.Services
             _log = log;
             _attemptService = attemptService;
             _tokenService = tokenService;
+            _emailService = emailService;
         }
 
         public async Task<(bool Success, string Message)> RegisterUser(RegisterUserRequestDto request)
@@ -122,5 +127,44 @@ namespace AuthService.Infrastructure.Services
         {
             return await _tokenService.RefreshTokenAsync(request, request.RefreshToken);
         }
+
+        public async Task<(bool Success, string Message)> ForgotPasswordAsync(ForgotPasswordRequestDto request)
+        {
+            var user = await _userManager.FindByEmailAsync(request.Email);
+            if (user == null)
+                return (false, "E-mail não encontrado.");
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = WebUtility.UrlEncode(token);
+
+            var frontendUrl = _config["Frontend:BaseUrl"];
+            var resetLinkUrl = $"{frontendUrl}/reset-password?email={user.Email}&token={HttpUtility.UrlEncode(encodedToken)}";
+
+            await _emailService.SendPasswordResetEmailAsync(user.Email, resetLinkUrl);
+
+            _log.Info("Token de redefinição gerado para: {Email} - URL: {Url}", user.Email, resetLinkUrl);
+
+            return (true, "Se o e-mail estiver cadastrado, um link de redefinição será enviado.");
+        }
+
+        public async Task<(bool Success, string Message)> ResetPasswordAsync(ResetPasswordRequestDto request)
+        {
+            var user = await _userManager.FindByEmailAsync(request.Email);
+            if (user == null)
+                return (false, "Token inválido ou expirado.");
+
+            var result = await _userManager.ResetPasswordAsync(user, WebUtility.UrlDecode(request.Token), request.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+                _log.Warn("Falha ao redefinir senha para {Email}: {Errors}", request.Email, errors);
+                return (false, $"Erro: {errors}");
+            }
+
+            _log.Info("Senha redefinida com sucesso para: {Email}", request.Email);
+            return (true, "Senha redefinida com sucesso.");
+        }
+
     }
 }
