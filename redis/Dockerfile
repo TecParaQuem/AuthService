@@ -1,2 +1,2 @@
-# ./redis/Dockerfile
-FROM redis:7-alpine
+FROM redis:7
+CMD [ "redis-server", "--appendonly", "yes", "--protected-mode", "no" ]
