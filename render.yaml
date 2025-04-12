@@ -1,0 +1,21 @@
+services:
+  - name: redis
+    type: private-service
+    env: docker
+    plan: starter
+    dockerfilePath: ./redis/Dockerfile
+    autoDeploy: false
+    ports:
+      - port: 6379
+        protocol: tcp
+
+  - name: authservice
+    type: web
+    env: docker
+    plan: starter
+    dockerfilePath: ./AuthService.API/Dockerfile
+    buildCommand: "dotnet publish -c Release -o out"
+    startCommand: "dotnet AuthService.API.dll"
+    envVars:
+      - key: REDIS_CONNECTION_STRING
+        value: redis:6379
