@@ -12,6 +12,7 @@ using AuthService.Infrastructure.Services;
 using AuthService.API.Extensions;
 using AuthService.Common.Settings;
 using AuthService.Infrastructure.Repositories;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,8 +53,18 @@ if (string.IsNullOrWhiteSpace(redisConn))
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {
-    options.Configuration = redisConn;
+    var redisUri = new Uri(redisConn);
+    var config = new ConfigurationOptions
+    {
+        EndPoints = { { redisUri.Host, redisUri.Port } },
+        Ssl = true,
+        AbortOnConnectFail = false,
+        Password = redisUri.UserInfo.Split(':')[1]
+    };
+
+    options.ConfigurationOptions = config;
 });
+
 
 // Injeção de dependências
 builder.Services.AddScoped<IAuthService, AuthService.Infrastructure.Services.AuthService>();
