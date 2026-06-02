@@ -31,7 +31,7 @@ namespace AuthService.Infrastructure.Services
             var mailMessage = new MailMessage
             {
                 From = new MailAddress(_config["Email:From"]),
-                Subject = "Redefinição de senha - iLace",
+                Subject = "Redefinição de senha - auth",
                 Body = htmlBody,
                 IsBodyHtml = true
             };

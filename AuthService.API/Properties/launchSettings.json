@@ -8,9 +8,9 @@
             "JWT__KEY": "s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!",
             "DB_HOST": "172.31.89.17",
             "DB_PORT": "5432",
-            "DB_NAME": "ilace_auth",
-            "DB_USER": "ilace_user",
-            "DB_PASSWORD": "ilace_pass",
+            "DB_NAME": "auth_auth",
+            "DB_USER": "auth_user",
+            "DB_PASSWORD": "auth_pass",
             "REDIS_CONNECTIONSTRING": "172.31.89.17:6379",
             "CRYPTO_KEY": "K7d9qP4sA1zR2vL6bXyF0eMnT3jW8cVu"
         },

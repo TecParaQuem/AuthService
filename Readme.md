@@ -1,12 +1,12 @@
-# AuthService – iLace
+# AuthService
 
-Serviço de autenticação e autorização do ecossistema iLace, construído como um microserviço independente com foco em segurança, rastreabilidade e escalabilidade.
+Serviço de autenticação e autorização do ecossistema, construído como um microserviço independente com foco em segurança, rastreabilidade e escalabilidade.
 
 ---
 
 # ✅ Objetivo
 
-O AuthService é um microserviço independente, responsável por autenticação, autorização e segurança das requisições de usuários nos produtos digitais da plataforma iLace. Ele foi projetado para ser escalável, seguro e compatível com futuras integrações como Keycloak ou IdentityServer.
+O AuthService é um microserviço independente, responsável por autenticação, autorização e segurança das requisições de usuários em diversos produtos digitais. Ele foi projetado para ser escalável, seguro e compatível com futuras integrações como Keycloak ou IdentityServer.
 
 ---
 
@@ -162,12 +162,3 @@ AuthService
 
 ---
 
-## 🤝 Contribuidores
-
-Este serviço foi idealizado e está sendo desenvolvido por:
-
-- **Janaina Prudente Nascimento Viana**
-- **Matheus Rocha Dias**
-- **Vinícius Palomino Teixeira Wixak**
-
----

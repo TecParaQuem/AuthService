@@ -11,9 +11,9 @@ services:
       JWT__KEY: s8A@X9!zLd@3JvP6*qW9hBzM#fK1uC4!
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_NAME: ilace_auth
-      DB_USER: ilace_user
-      DB_PASSWORD: ilace_pass
+      DB_NAME: auth_auth
+      DB_USER: auth_user
+      DB_PASSWORD: auth_pass
       REDIS_CONNECTION_STRING: redis:6379
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://localhost:5000
@@ -22,35 +22,35 @@ services:
       - postgres
       - redis
     networks:
-      - ilace-net
+      - auth-net
 
   postgres:
     image: postgres:15
-    container_name: ilace_postgres
+    container_name: auth_postgres
     restart: always
     environment:
-      POSTGRES_USER: ilace_user
-      POSTGRES_PASSWORD: ilace_pass
-      POSTGRES_DB: ilace_auth
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+      POSTGRES_DB: auth_auth
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
-      - ilace-net
+      - auth-net
   
   redis:
     image: redis:latest
-    container_name: ilace-redis
+    container_name: auth-redis
     ports:
       - "6379:6379"
     restart: unless-stopped
     networks:
-      - ilace-net
+      - auth-net
 
 volumes:
   pgdata:
 
 networks:
-  ilace-net:
+  auth-net:
     driver: bridge
